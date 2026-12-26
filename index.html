@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8b5e34">
+<title>حاسبة تقطيع الدرج</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f5efe3; --card:#fffdf8; --ink:#241c13; --muted:#7a6a56;
+  --line:#e3d7c3; --accent:#8b5e34; --accent2:#b07a45; --ok:#2f6b4f;
+  --warn:#9a4b1f; --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","Noto Naskh Arabic","Droid Arabic Naskh",Tahoma,Arial,sans-serif;
+  font-size:17px; line-height:1.55;
+  padding:0 0 calc(120px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust:100%;
+}
+header{
+  background:linear-gradient(135deg,#8b5e34,#a9713f);
+  color:#fff8ee; padding:18px 16px 16px;
+  border-radius:0 0 22px 22px;
+  box-shadow:0 4px 14px rgba(90,60,30,.18);
+}
+header h1{margin:0; font-size:22px; font-weight:700; letter-spacing:.2px}
+header p{margin:4px 0 0; font-size:14px; opacity:.9}
+main{padding:14px 12px 0; max-width:760px; margin:0 auto}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:14px; margin:0 0 14px; box-shadow:0 2px 6px rgba(120,90,50,.06);
+}
+.card h2{
+  margin:0 0 10px; font-size:17px; font-weight:700; color:var(--accent);
+  display:flex; align-items:center; gap:8px;
+}
+.card h2 .n{
+  background:var(--accent); color:#fff; width:24px; height:24px; border-radius:50%;
+  font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+.field{margin:0 0 12px}
+.field:last-child{margin-bottom:0}
+.field label{display:block; font-size:15px; font-weight:600; margin:0 0 6px}
+.field .hint{display:block; font-size:12.5px; color:var(--muted); font-weight:400; margin-top:2px}
+input[type=number]{
+  width:100%; font-size:21px; font-weight:700; padding:12px 14px;
+  border:1.5px solid var(--line); border-radius:12px; background:#fff;
+  color:var(--ink); font-family:inherit; direction:ltr; text-align:center;
+  min-height:54px;
+}
+input[type=number]:focus{outline:none; border-color:var(--accent2); box-shadow:0 0 0 3px rgba(176,122,69,.15)}
+.row{display:flex; gap:10px}
+.row>*{flex:1; min-width:0}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+.seg{display:flex; gap:8px; flex-wrap:wrap}
+.seg button{
+  flex:1 1 0; min-width:78px; min-height:52px; padding:8px 10px;
+  font-size:16px; font-family:inherit; font-weight:600;
+  border:1.5px solid var(--line); background:#fff; color:var(--ink);
+  border-radius:12px; cursor:pointer;
+}
+.seg button[aria-pressed=true]{
+  background:var(--accent); border-color:var(--accent); color:#fff;
+  box-shadow:0 2px 8px rgba(139,94,52,.25);
+}
+.seg.small button{min-height:46px; font-size:15px}
+details.adv{border:1px dashed var(--line); border-radius:var(--radius); padding:0; background:#fbf7ee}
+details.adv>summary{
+  padding:14px; font-size:16px; font-weight:700; color:var(--accent);
+  cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center;
+}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary:after{content:"⌄"; font-size:20px; color:var(--accent2)}
+details.adv[open]>summary:after{content:"⌃"}
+details.adv .inner{padding:0 14px 14px}
+/* نتيجة */
+#result{display:none}
+#result.show{display:block}
+.totals{
+  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 14px;
+}
+.totals .box{
+  background:linear-gradient(160deg,#fffaf0,#f6ecdb); border:1px solid var(--line);
+  border-radius:14px; padding:12px; text-align:center;
+}
+.totals .box b{display:block; font-size:24px; color:var(--accent); line-height:1.2}
+.totals .box span{font-size:13px; color:var(--muted)}
+.sumline{font-size:13.5px; color:var(--muted); margin:0 0 12px; text-align:center; line-height:1.5}
+.piece{
+  border:1px solid var(--line); border-radius:14px; background:#fff;
+  padding:11px 12px; margin:0 0 9px;
+}
+.piece .top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px}
+.piece .nm{font-size:17px; font-weight:700}
+.piece .qty{
+  background:#f0e4d1; color:#6b4526; border-radius:9px; padding:3px 9px;
+  font-size:14px; font-weight:700; white-space:nowrap; direction:ltr;
+}
+.piece .dims{
+  font-size:22px; font-weight:800; color:var(--accent); direction:ltr; text-align:right;
+  margin:6px 0 2px; letter-spacing:.3px;
+}
+.piece .dims small{font-size:13px; font-weight:600; color:var(--muted); margin-inline-start:4px}
+.piece .note{font-size:13.5px; color:var(--muted); line-height:1.45}
+.piece.face{background:#fff8ea; border-color:#e8d3ac}
+.piece .badge{
+  display:inline-block; font-size:11.5px; font-weight:700; color:#7a5a20;
+  background:#f7e6c4; border-radius:6px; padding:1px 6px; margin-inline-start:6px;
+  vertical-align:middle;
+}
+.why{background:#fbf7ee; border:1px solid var(--line); border-radius:14px; padding:12px}
+.why h3{margin:0 0 8px; font-size:16px; color:var(--accent)}
+.why ul{margin:0 0 10px; padding-inline-start:18px}
+.why li{margin:0 0 7px; font-size:14.5px}
+.why code{
+  direction:ltr; display:inline-block; background:#f1e6d3; border-radius:6px;
+  padding:1px 6px; font-size:14px; font-family:ui-monospace,Menlo,Consolas,monospace;
+  color:#5a3d1c; unicode-bidi:embed;
+}
+.why .calc{
+  display:block; direction:ltr; text-align:left; background:#f1e6d3; border-radius:8px;
+  padding:7px 9px; margin:5px 0; font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:13.5px; color:#5a3d1c; overflow-x:auto; white-space:pre;
+}
+.why .flag{color:var(--warn); font-weight:700}
+.bar{
+  position:fixed; inset-inline:0; bottom:0; z-index:20;
+  background:#fffdf8; border-top:1px solid var(--line);
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  box-shadow:0 -3px 14px rgba(90,60,30,.10);
+}
+.barinner{display:flex; gap:10px; align-items:center; max-width:760px; margin:0 auto}
+.wrap{max-width:760px; margin:0 auto}
+.bar .sum{flex:1; min-width:0; font-size:13px; color:var(--muted); line-height:1.35; overflow:hidden}
+.bar .sum b{display:block; font-size:17px; color:var(--ink)}
+.bar button{
+  min-height:54px; min-width:64px; padding:0 16px; border-radius:14px; border:none;
+  font-family:inherit; font-size:16px; font-weight:700; cursor:pointer;
+}
+.bar .primary{background:var(--accent); color:#fff}
+.bar .ghost{background:#efe4d2; color:#5a3d1c}
+.toast{
+  position:fixed; inset-inline:16px; bottom:96px; z-index:30;
+  background:#2f6b4f; color:#fff; padding:12px 16px; border-radius:12px;
+  text-align:center; font-weight:700; opacity:0; pointer-events:none;
+  transition:opacity .2s, transform .2s; transform:translateY(8px);
+}
+.toast.show{opacity:1; transform:translateY(0)}
+.err{color:var(--warn); font-size:14px; font-weight:700; margin:8px 0 0}
+footer{max-width:760px; margin:0 auto; padding:0 14px 18px; font-size:12.5px; color:var(--muted); text-align:center}
+footer button{
+  background:none; border:none; color:var(--accent2); font-family:inherit;
+  font-size:13.5px; text-decoration:underline; padding:12px 10px; min-height:44px; cursor:pointer;
+}
+@media (min-width:640px){
+  header h1{font-size:26px}
+  main{padding-top:20px}
+  .grid2{gap:0 16px}
+  .piece .dims{font-size:24px}
+}
+@media print{
+  header, .bar, footer, details.adv, .no-print, .inputs{display:none!important}
+  body{background:#fff; padding:0; font-size:12pt}
+  .card{border:none; box-shadow:none; padding:0; margin:0 0 8px}
+  .sumline{font-size:13.5px; color:var(--muted); margin:0 0 12px; text-align:center; line-height:1.5}
+.piece{break-inside:avoid; border-color:#bbb}
+  .why{break-inside:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>حاسبة تقطيع الدرج</h1>
+    <p>تدخل مقاسات الوحدة وعدد الدرج، تطلعلك قايمة كل قطعة خشب بمقاسها</p>
+  </div>
+</header>
+
+<main>
+  <div class="card inputs">
+    <h2><span class="n">١</span> مقاسات الوحدة</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="len">الطول (العرض الكلي)
+          <span class="hint">من الجنب للجنب، من برّه</span></label>
+        <input id="len" type="number" inputmode="decimal" min="50" step="1" value="800">
+      </div>
+      <div class="field">
+        <label for="dep">العمق
+          <span class="hint">من الضهر لأول الوحدة</span></label>
+        <input id="dep" type="number" inputmode="decimal" min="50" step="1" value="450">
+      </div>
+      <div class="field">
+        <label for="hgt">الارتفاع الكلي
+          <span class="hint">من الأرض لأعلى الوحدة</span></label>
+        <input id="hgt" type="number" inputmode="decimal" min="50" step="1" value="600">
+      </div>
+      <div class="field">
+        <label for="cnt">عدد الدرج</label>
+        <input id="cnt" type="number" inputmode="numeric" min="1" max="12" step="1" value="3">
+      </div>
+    </div>
+  </div>
+
+  <div class="card inputs">
+    <h2><span class="n">٢</span> القاع والواجهة</h2>
+    <div class="field">
+      <label>تخانة قاع الدرج</label>
+      <div class="seg" id="segBottom">
+        <button type="button" data-v="6" aria-pressed="true">٦ مم</button>
+        <button type="button" data-v="3" aria-pressed="false">٣ مم</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>القاع إزاي؟</label>
+      <div class="seg" id="segGroove">
+        <button type="button" data-v="groove" aria-pressed="true">في مجرى</button>
+        <button type="button" data-v="flat" aria-pressed="false">ملزوق تحت</button>
+      </div>
+      <span class="hint" id="grooveHint">المجرى بيتم في الجناب والوش والقفا، والقاع بيتحشر فيه.</span>
+    </div>
+    <div class="field">
+      <label>الواجهة (الوش)</label>
+      <div class="seg" id="segFaces">
+        <button type="button" data-v="1" aria-pressed="true">مع الواجهات</button>
+        <button type="button" data-v="0" aria-pressed="false">الصناديق بس</button>
+      </div>
+    </div>
+    <div id="faceOpts">
+      <div class="field">
+        <label>تركيب الواجهة</label>
+        <div class="seg small" id="segMount">
+          <button type="button" data-v="overlay" aria-pressed="true">برّه (بتغطي الحرف)</button>
+          <button type="button" data-v="inset" aria-pressed="false">جوّه الفتحة</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="gap">الفرق بين الواجهات (مم)
+          <span class="hint">المسافة بين درج واللي جنبه</span></label>
+        <input id="gap" type="number" inputmode="decimal" min="0" step="0.5" value="3">
+      </div>
+    </div>
+  </div>
+
+  <div class="card inputs">
+    <h2><span class="n">٣</span> ارتفاعات الدرج</h2>
+    <div class="field">
+      <div class="seg small" id="segHeights">
+        <button type="button" data-v="equal" aria-pressed="true">كلهم متساويين</button>
+        <button type="button" data-v="custom" aria-pressed="false">كل درج لوحده</button>
+      </div>
+    </div>
+    <div id="customHeights"></div>
+  </div>
+
+  <details class="adv" id="adv">
+    <summary>إعدادات متقدمة (تخانة، مجرى، خلوصات)</summary>
+    <div class="inner">
+      <div class="grid2">
+        <div class="field">
+          <label for="thk">تخانة الخشب (مم)</label>
+          <input id="thk" type="number" inputmode="decimal" min="6" step="1" value="18">
+        </div>
+        <div class="field">
+          <label for="run">خلوص المجرى الكلي (مم)
+            <span class="hint">١٢٫٥ من كل جنب</span></label>
+          <input id="run" type="number" inputmode="decimal" min="0" step="0.5" value="25">
+        </div>
+        <div class="field">
+          <label for="rear">خلوص ورا الدرج (مم)</label>
+          <input id="rear" type="number" inputmode="decimal" min="0" step="0.5" value="12.5">
+        </div>
+        <div class="field">
+          <label for="vcl">خلوص فوق الدرج (مم)</label>
+          <input id="vcl" type="number" inputmode="decimal" min="0" step="0.5" value="10">
+        </div>
+        <div class="field">
+          <label for="gd">عمق المجرى (مم)</label>
+          <input id="gd" type="number" inputmode="decimal" min="0" step="0.5" value="6">
+        </div>
+        <div class="field">
+          <label for="gu">ارتفاع المجرى من تحت (مم)</label>
+          <input id="gu" type="number" inputmode="decimal" min="0" step="0.5" value="10">
+        </div>
+      </div>
+      <div class="field">
+        <label>الوش العلوي للوحدة</label>
+        <div class="seg small" id="segTop">
+          <button type="button" data-v="1" aria-pressed="true">نازل قدّام بتخانة الواجهة</button>
+          <button type="button" data-v="0" aria-pressed="false">مقصوص على العمق</button>
+        </div>
+        <span class="hint">لما الواجهة برّه، الوش بينزل قدّام بتخانتها عشان الواجهة تبقى تحته بالظبط.</span>
+      </div>
+    </div>
+  </details>
+  <div id="result">
+    <div class="card">
+      <h2><span class="n">٤</span> قايمة التقطيع</h2>
+      <div class="totals">
+        <div class="box"><b id="area">—</b><span>مساحة الخشب الكلية (م²)</span></div>
+        <div class="box"><b id="pieces">—</b><span>عدد القطع</span></div>
+      </div>
+      <p class="sumline" id="summary"></p>
+      <div id="list"></div>
+      <p class="err" id="err" style="display:none"></p>
+    </div>
+
+    <div class="card why no-print">
+      <h3>على أي أساس؟</h3>
+      <ul id="assumptions">
+        <li>كل المقاسات بالمليمتر (مم)، و<b>طول × عرض</b> لكل قطعة زي ما بتتقص، والمساحة بالمتر المربع.</li>
+        <li>الوحدة: الجناب بارتفاع وعمق الوحدة كاملين، والقاعدة والوش العلوي بينهم (الطول ناقص تخانتين).</li>
+        <li>ضهر الوحدة مش داخل في القايمة (لو عندك ضهر، زوّده لوحده).</li>
+        <li>بين كل درج واللي فوقه قايمة بتخانة الخشب، فمجموع فتحات الدرج = الارتفاع الداخلي − (عدد الدرج − ١) × التخانة، والفتحة الواحدة = (الارتفاع − التخانة) ÷ العدد − التخانة.</li>
+        <li>الدرج: الصندوق عرضه = فتحة الوحدة − خلوص المجرى، وطوله = عمق الوحدة − خلوص ورا.</li>
+        <li>القاع في مجرى: الجناب بارتفاع الصندوق كامل، والقاع داخل في المجرى من الأربع جهات.</li>
+        <li>القاع ملزوق تحت: الجناب والوش والقفا أقصر بتخانة القاع، والقاع بمقاس الصندوق كامل.</li>
+        <li>الواجهة برّه: عرضها عرض الوحدة، وارتفاعها بياخد مساحة الوش ناقص الفرق بين الدرج واللي جنبه.</li>
+        <li>الواجهة جوّه: بتبقى داخل الفتحة، ناقصة الفرق من كل جهة.</li>
+      </ul>
+      <div id="math"></div>
+    </div>
+  </div>
+</main>
+
+<div class="bar">
+  <div class="barinner">
+    <div class="sum"><b id="barArea">—</b><span id="barPieces">—</span></div>
+    <button type="button" class="ghost" id="btnCopy">نسخ</button>
+    <button type="button" class="primary" id="btnPrint">طباعة</button>
+  </div>
+</div>
+<div class="toast" id="toast">اتنسخت القايمة</div>
+
+<footer>
+  <span id="stamp">بناء 2026-12-26 · v1</span>
+  <br>
+  <button type="button" id="btnUpdate">تحقق من تحديث</button>
+  <button type="button" id="btnReset">امسح المحفوظ</button>
+</footer>
+
+<script>
+"use strict";
+var KEY = "drawerCalc.v1";
+var DEFAULTS = {
+  len:800, dep:450, hgt:600, cnt:3,
+  thk:18, run:25, rear:12.5, vcl:10, gd:6, gu:10,
+  bottom:6, groove:"groove", faces:1, mount:"overlay", gap:3, topOver:1,
+  heights:"equal", custom:[]
+};
+var state = JSON.parse(JSON.stringify(DEFAULTS));
+
+var NUM_FIELDS = ["len","dep","hgt","cnt","thk","run","rear","vcl","gd","gu","gap"];
+var SEGS = { segBottom:"bottom", segGroove:"groove", segFaces:"faces",
+             segMount:"mount", segTop:"topOver", segHeights:"heights" };
+
+function $(id){ return document.getElementById(id); }
+function num(v, d){ var n = parseFloat(v); return isFinite(n) ? n : d; }
+function fmt(v){
+  if (!isFinite(v)) return "—";
+  var r = Math.round(v * 10) / 10;
+  return (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1);
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    Object.keys(DEFAULTS).forEach(function(k){
+      if (o[k] !== undefined && o[k] !== null) state[k] = o[k];
+    });
+  }catch(e){}
+}
+
+/* ---------- واجهة الإدخال ---------- */
+function paintSegs(){
+  Object.keys(SEGS).forEach(function(segId){
+    var key = SEGS[segId], el = $(segId);
+    if (!el) return;
+    Array.prototype.forEach.call(el.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(String(state[key]) === b.dataset.v));
+    });
+  });
+}
+function fillInputs(){
+  NUM_FIELDS.forEach(function(k){ if ($(k)) $(k).value = state[k]; });
+  paintSegs();
+  $("faceOpts").style.display = state.faces ? "" : "none";
+  buildCustom();
+}
+function buildCustom(){
+  var box = $("customHeights"), n = Math.max(1, Math.min(12, Math.round(num(state.cnt, 3))));
+  if (state.heights !== "custom"){ box.innerHTML = ""; return; }
+  var arr = state.custom || [];
+  var html = "";
+  for (var i = 0; i < n; i++){
+    var v = (arr[i] !== undefined && arr[i] !== null) ? arr[i] : "";
+    html += '<div class="field"><label for="ch' + i + '">ارتفاع الفتحة ' + (i+1) +
+            ' <span class="hint">من القاعدة للرف اللي فوقه (مم)</span></label>' +
+            '<input id="ch' + i + '" class="ch" data-i="' + i + '" type="number" inputmode="decimal" min="20" step="1" value="' + v + '"></div>';
+  }
+  box.innerHTML = html;
+  Array.prototype.forEach.call(box.querySelectorAll(".ch"), function(inp){
+    inp.addEventListener("input", function(){
+      var i = +inp.dataset.i;
+      state.custom = state.custom || [];
+      state.custom[i] = num(inp.value, 0);
+      save(); render();
+    });
+  });
+}
+function bind(){
+  NUM_FIELDS.forEach(function(k){
+    var el = $(k); if (!el) return;
+    el.addEventListener("input", function(){
+      state[k] = num(el.value, DEFAULTS[k]);
+      if (k === "cnt"){ buildCustom(); }
+      save(); render();
+    });
+    el.addEventListener("change", function(){ state[k] = num(el.value, DEFAULTS[k]); fillInputs(); save(); render(); });
+  });
+  Object.keys(SEGS).forEach(function(segId){
+    var el = $(segId); if (!el) return;
+    el.addEventListener("click", function(ev){
+      var b = ev.target.closest("button"); if (!b) return;
+      var key = SEGS[segId], v = b.dataset.v;
+      if (key === "bottom" || key === "faces" || key === "topOver") state[key] = +v;
+      else state[key] = v;
+      fillInputs(); save(); render();
+    });
+  });
+}
+/* ---------- الحساب ---------- */
+function compute(){
+  var t = state.thk, L = state.len, D = state.dep, H = state.hgt;
+  var n = Math.max(1, Math.min(12, Math.round(num(state.cnt, 3))));
+  var b = state.bottom, run = state.run, rear = state.rear, vcl = state.vcl;
+  var gd = state.gd, gu = state.gu, gap = state.gap;
+  var overlay = state.mount === "overlay";
+  var groove = state.groove === "groove";
+  var withFaces = !!state.faces;
+
+  var innerW = L - 2 * t;
+  var innerH = H - 2 * t;
+  var openH = (H - t) / n - t;
+  var openings = [];
+  var i;
+  if (state.heights === "custom"){
+    var c = state.custom || [];
+    for (i = 0; i < n; i++) openings.push(num(c[i], openH));
+  } else {
+    for (i = 0; i < n; i++) openings.push(openH);
+  }
+
+  var boxW = innerW - run;
+  var boxD = D - rear - (overlay ? 0 : t);
+  var faceW = overlay ? L : innerW - gap;
+
+  var pieces = [];
+  function add(name, l, w, q, note, kind){
+    pieces.push({ name:name, l:l, w:w, q:q, note:note, kind:kind || "" });
+  }
+
+  var topD = D + ((state.topOver && overlay) ? t : 0);
+  add("جنب الوحدة (يمين وشمال)", D, H, 2,
+      "بارتفاع الوحدة وعمقها كاملين، من فوق لتحت.", "unit");
+  add("قاعدة الوحدة", innerW, D, 1,
+      "بين الجناب: الطول − ٢×التخانة.", "unit");
+  add("وش الوحدة العلوي", innerW, topD, 1,
+      (topD > D ? "نازل قدّام بتخانة الواجهة عشان الواجهة تبقى تحته بالظبط." : "مقصوص على عمق الوحدة."), "unit");
+
+  var boxH = openings[0] - vcl;
+  var sideH = groove ? boxH : boxH - b;
+  var bW = groove ? (boxW - 2 * t + 2 * gd) : boxW;
+  var bD = groove ? (boxD - 2 * t + 2 * gd) : boxD;
+
+  for (i = 0; i < n; i++){
+    var bh = openings[i] - vcl;
+    var sh = groove ? bh : bh - b;
+    add("جنب الدرج", boxD, sh, 2,
+        groove ? "بارتفاع الصندوق كامل، وفيه مجرى القاع." : "أقصر بتخانة القاع، والقاع ملزوق تحته.", "box");
+    add("وش وقفا الدرج", boxW - 2 * t, sh, 2,
+        "بين جناب الدرج: عرض الصندوق − ٢×التخانة.", "box");
+    add("قاع الدرج", bW, bD, 1,
+        groove ? ("داخل في المجرى من الأربع جهات، المجرى " + fmt(gd) + " مم وعمقه " + fmt(gu) + " مم من تحت.")
+               : ("بمقاس الصندوق كامل، ملزوق أو مسمّر تحت، والتخانة " + fmt(b) + " مم."), "box");
+  }
+
+  if (withFaces){
+    for (i = 0; i < n; i++){
+      var fh = overlay ? (openings[i] + t - gap) : (openings[i] - gap);
+      add("واجهة الدرج " + (i + 1), faceW, fh, 1,
+          overlay ? ("برّه، بتغطي حرف الوحدة، والفرق بينها وبين اللي جنبها " + fmt(gap) + " مم.")
+                  : ("جوّه الفتحة، ناقصة الفرق " + fmt(gap) + " مم من كل جهة."), "face");
+    }
+  }
+
+  /* تجميع القطع اللي بنفس المقاس */
+  var merged = [], seen = {};
+  pieces.forEach(function(p){
+    var k = p.name + "|" + Math.round(p.l * 10) + "|" + Math.round(p.w * 10) + "|" + p.note;
+    if (seen[k]){ seen[k].q += p.q; }
+    else { seen[k] = p; merged.push(p); }
+  });
+
+  var area = 0, count = 0;
+  merged.forEach(function(p){ area += p.l * p.w * p.q; count += p.q; });
+  area = area / 1e6;
+
+  var warn = [];
+  var customSum = 0;
+  openings.forEach(function(o){ customSum += o; });
+  if (state.heights === "custom"){
+    var need = innerH - (n - 1) * t;
+    var diff = customSum - need;
+    if (Math.abs(diff) > 0.6) warn.push("مجموع ارتفاعات الفتحات اللي كتبتها " + fmt(customSum) +
+      " مم، والمفروض " + fmt(need) + " مم (فرق " + fmt(diff) + " مم). ظبّط الأرقام أو رجّع «كلهم متساويين».");
+  }
+  if (openings[0] - vcl <= 40) warn.push("ارتفاع الدرج طالع صغير جدًا، راجع الارتفاع الكلي وعدد الدرج.");
+  if (boxW <= 50) warn.push("عرض الصندوق طالع صغير جدًا، راجع الطول وخلوص المجرى.");
+  if (boxD <= 50) warn.push("عمق الصندوق طالع صغير جدًا، راجع العمق وخلوص ورا.");
+
+  var math = [];
+  math.push({ t:"عرض فتحة الدرج (جوّه الوحدة)", c: fmt(L) + " − 2×" + fmt(t) + " = " + fmt(innerW) + " مم" });
+  math.push({ t:"عرض الصندوق", c: fmt(innerW) + " − " + fmt(run) + " (خلوص المجرى) = " + fmt(boxW) + " مم" });
+  math.push({ t:"عمق الصندوق", c: overlay
+      ? (fmt(D) + " − " + fmt(rear) + " (خلوص ورا) = " + fmt(boxD) + " مم")
+      : (fmt(D) + " − " + fmt(rear) + " − " + fmt(t) + " (تخانة الواجهة) = " + fmt(boxD) + " مم") });
+  math.push({ t:"ارتفاع الفتحة", c: state.heights === "custom"
+      ? "من الأرقام اللي كتبتها، مجموعها " + fmt(customSum) + " مم"
+      : ("(" + fmt(H) + " − " + fmt(t) + ") ÷ " + n + " − " + fmt(t) + " = " + fmt(openH) + " مم") });
+  math.push({ t:"ارتفاع الصندوق", c: fmt(openings[0]) + " − " + fmt(vcl) + " (خلوص فوق) = " + fmt(boxH) + " مم" });
+  math.push({ t:"القاع", c: groove
+      ? ("(" + fmt(boxW) + " − 2×" + fmt(t) + " + 2×" + fmt(gd) + ") × (" + fmt(boxD) + " − 2×" + fmt(t) + " + 2×" + fmt(gd) + ") = " + fmt(bW) + " × " + fmt(bD) + " مم")
+      : ("عرض الصندوق × عمقه كامل = " + fmt(boxW) + " × " + fmt(boxD) + " مم") });
+  if (state.heights === "custom"){
+    math.push({ t:"ارتفاعات الفتحات", c: openings.map(function(o){ return fmt(o); }).join(" / ") + " مم" });
+  }
+  if (withFaces){
+    math.push({ t:"ارتفاع الواجهة", c: overlay
+      ? (fmt(openings[0]) + " + " + fmt(t) + " − " + fmt(gap) + " = " + fmt(openings[0] + t - gap) + " مم (وعرضها " + fmt(faceW) + " مم)")
+      : (fmt(openings[0]) + " − " + fmt(gap) + " = " + fmt(openings[0] - gap) + " مم (وعرضها " + fmt(faceW) + " مم)") });
+  }
+  math.push({ t:"المساحة الكلية", c: "مجموع (الطول × العرض × العدد) لكل القطع = " + area.toFixed(3) + " م²" });
+
+  return { pieces: merged, area: area, count: count, math: math, warn: warn,
+           boxW: boxW, boxD: boxD, boxH: boxH, openH: openH };
+}
+
+/* ---------- العرض ---------- */
+var last = null;
+function render(){
+  var r = compute();
+  last = r;
+  $("area").textContent = r.area.toFixed(2) + " م²";
+  $("pieces").textContent = r.count + " قطعة";
+  $("barArea").textContent = r.area.toFixed(2) + " م²";
+  var sm = ["الوحدة " + fmt(state.len) + " × " + fmt(state.dep) + " × " + fmt(state.hgt) + " مم",
+            Math.round(num(state.cnt, 3)) + " درج",
+            "تخانة " + fmt(state.thk) + " مم",
+            "قاع " + fmt(state.bottom) + " مم " + (state.groove === "groove" ? "في مجرى" : "ملزوق تحت"),
+            state.faces ? ("واجهات " + (state.mount === "overlay" ? "برّه" : "جوّه") + " وفرق " + fmt(state.gap) + " مم") : "من غير واجهات"];
+  $("summary").textContent = sm.join(" · ");
+  $("barPieces").textContent = r.count + " قطعة · " + r.pieces.length + " مقاس";
+
+  var html = "";
+  r.pieces.forEach(function(p){
+    html += '<div class="piece ' + p.kind + '">' +
+      '<div class="top"><div class="nm">' + p.name +
+      (p.kind === "face" ? '<span class="badge">واجهة</span>' : "") +
+      '</div><div class="qty">× ' + p.q + '</div></div>' +
+      '<div class="dims">' + fmt(p.l) + " × " + fmt(p.w) + '<small>مم</small></div>' +
+      '<div class="note">' + p.note + '</div></div>';
+  });
+  $("list").innerHTML = html;
+
+  var e = $("err");
+  if (r.warn.length){ e.style.display = ""; e.innerHTML = r.warn.join("<br>"); }
+  else { e.style.display = "none"; e.textContent = ""; }
+
+  var m = "";
+  r.math.forEach(function(row){
+    m += '<div><b>' + row.t + '</b><span class="calc">' + row.c + '</span></div>';
+  });
+  $("math").innerHTML = m;
+  $("result").className = "show";
+}
+
+/* ---------- نسخ وطباعة ---------- */
+function listText(){
+  if (!last) return "";
+  var r = last, out = [];
+  out.push("قايمة تقطيع الدرج");
+  out.push("الوحدة: " + fmt(state.len) + " × " + fmt(state.dep) + " × " + fmt(state.hgt) + " مم — " +
+           Math.round(num(state.cnt, 3)) + " درج");
+  out.push("تخانة " + fmt(state.thk) + " مم · قاع " + fmt(state.bottom) + " مم · " +
+           (state.groove === "groove" ? "قاع في مجرى" : "قاع ملزوق تحت"));
+  out.push("");
+  r.pieces.forEach(function(p){
+    out.push(p.name + "  —  " + fmt(p.l) + " × " + fmt(p.w) + " مم  ×" + p.q);
+  });
+  out.push("");
+  out.push("المساحة الكلية: " + r.area.toFixed(2) + " م²  ·  " + r.count + " قطعة");
+  return out.join("\n");
+}
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.className = "toast show";
+  clearTimeout(toast._h);
+  toast._h = setTimeout(function(){ t.className = "toast"; }, 1800);
+}
+function copyList(){
+  var txt = listText();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast("اتنسخت القايمة"); }
+    catch(e){ toast("انسخها بإيدك من الجدول"); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast("اتنسخت القايمة"); }, fallback);
+  } else fallback();
+}
+
+/* ---------- تشغيل ---------- */
+load();
+fillInputs();
+bind();
+render();
+
+$("btnCopy").addEventListener("click", copyList);
+$("btnPrint").addEventListener("click", function(){ window.print(); });
+$("btnReset").addEventListener("click", function(){
+  state = JSON.parse(JSON.stringify(DEFAULTS));
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  fillInputs(); save(); render(); toast("رجعنا للأرقام الأصلية");
+});
+
+if ("serviceWorker" in navigator){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function(){});
+  });
+}
+$("btnUpdate").addEventListener("click", function(){
+  if (!("serviceWorker" in navigator)){ toast("المتصفح ده مش بيدعم التحديث التلقائي"); return; }
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if (!reg){ location.reload(); return; }
+    reg.update().then(function(){ toast("بنحدّث… اقفل وافتح التطبيق"); })
+      .catch(function(){ toast("مش عارف يتحدّث دلوقتي"); });
+  });
+});
+</script>
+</body>
+</html>
