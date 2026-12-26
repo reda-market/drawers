@@ -1,7 +1,7 @@
 /* حاسبة تقطيع الدرج - عامل الخدمة
    مع كل بناء جديد: غيّر VERSION و BUILD. الاتنين بيدخلوا في اسم الكاش.
    اسم الكاش مختلف عن كاش تطبيق المحل (amanah-pos-...) عشان ما يحصلش تعارض. */
-const VERSION = "v2";
+const VERSION = "v3";
 const BUILD = "2026-12-26";
 const CACHE = "drawer-calc-" + VERSION + "-" + BUILD;
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
