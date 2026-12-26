@@ -1,7 +1,7 @@
 /* حاسبة تقطيع الدرج - عامل الخدمة
    مع كل بناء جديد: غيّر VERSION و BUILD. الاتنين بيدخلوا في اسم الكاش.
    اسم الكاش مختلف عن كاش تطبيق المحل (amanah-pos-...) عشان ما يحصلش تعارض. */
-const VERSION = "v1";
+const VERSION = "v2";
 const BUILD = "2026-12-26";
 const CACHE = "drawer-calc-" + VERSION + "-" + BUILD;
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
@@ -27,15 +27,15 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
+    // ناخد الصفحات الأول، وبعدين نمسح كاش النسخ القديمة
+    await self.clients.claim();
     const cache = await caches.open(CACHE);
     const ready = await cache.match("./index.html");
-    if (ready) {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys.filter(k => k !== CACHE && k.indexOf("drawer-calc-") === 0).map(k => caches.delete(k))
-      );
-    }
-    await self.clients.claim();
+    if (!ready) return;
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter(k => k !== CACHE && k.indexOf("drawer-calc-") === 0).map(k => caches.delete(k))
+    );
   })());
 });
 
@@ -72,7 +72,10 @@ self.addEventListener("fetch", event => {
     if (hit) return hit;
     try {
       const net = await fetch(req);
-      if (net && net.ok && url.origin === self.location.origin) cache.put(req, net.clone());
+      const active = self.registration && self.registration.active;
+      if (net && net.ok && url.origin === self.location.origin && (!active || active === self)) {
+        cache.put(req, net.clone());
+      }
       return net;
     } catch (e) {
       return new Response("", { status: 504 });
